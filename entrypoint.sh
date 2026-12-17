@@ -30,6 +30,19 @@ if [ ! -f "$ROUTES_FILE" ]; then
   cp "$DEFAULT_ROUTES_FILE" "$ROUTES_FILE"
 fi
 
+# Postfix's SMTP delivery client runs chrooted under /var/spool/postfix.
+# The persistent queue volume masks the package's empty chroot directory, so
+# populate the resolver files from this container on every start.
+mkdir -p /var/spool/postfix/etc
+for chroot_file in hosts resolv.conf services nsswitch.conf host.conf; do
+  if [ -f "/etc/$chroot_file" ]; then
+    install -m 0644 "/etc/$chroot_file" "/var/spool/postfix/etc/$chroot_file"
+  fi
+done
+if [ -f /etc/localtime ]; then
+  install -m 0644 /etc/localtime /var/spool/postfix/etc/localtime
+fi
+
 MYDOMAIN="${POSTFIX_HOSTNAME#*.}"
 
 postconf -e "myhostname = $POSTFIX_HOSTNAME"
