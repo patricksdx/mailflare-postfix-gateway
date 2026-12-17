@@ -1,0 +1,29 @@
+services:
+  postfix:
+    build: .
+    image: mailflare-postfix-gateway:local
+    restart: unless-stopped
+    environment:
+      POSTFIX_HOSTNAME: ${POSTFIX_HOSTNAME:-mx.comvenia.com.pe}
+      MAILFLARE_ROUTES: "${MAILFLARE_ROUTES:-comvenia.com.pe=herramientas-mail-69ilmy-mailflare-1:25,zitrom-peru.com=herramientas-mailzitrom-2wrvq5-mailflare-1:25}"
+    ports:
+      - "25:25"
+    expose:
+      - "25"
+    volumes:
+      - postfix-queue:/var/spool/postfix
+    networks:
+      - mailflare-smtp
+    healthcheck:
+      test: ["CMD-SHELL", "postfix status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+networks:
+  mailflare-smtp:
+    name: mailflare-smtp
+
+volumes:
+  postfix-queue:
