@@ -5,13 +5,14 @@ services:
     restart: unless-stopped
     environment:
       POSTFIX_HOSTNAME: ${POSTFIX_HOSTNAME:-mx.comvenia.com.pe}
-      MAILFLARE_ROUTES: "${MAILFLARE_ROUTES:-comvenia.com.pe=herramientas-mail-69ilmy-mailflare-1:25,zitrom-peru.com=herramientas-mailzitrom-2wrvq5-mailflare-1:25}"
+      ROUTES_FILE: /data/routes.json
     ports:
       - "25:25"
     expose:
       - "25"
     volumes:
       - postfix-queue:/var/spool/postfix
+      - route-config:/data
     networks:
       - mailflare-smtp
     healthcheck:
@@ -21,9 +22,30 @@ services:
       retries: 3
       start_period: 15s
 
+  admin:
+    build: ./admin
+    image: mailflare-router-admin:local
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      ROUTES_FILE: /data/routes.json
+      ADMIN_USER: ${ADMIN_USER:?Set ADMIN_USER in Dokploy}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in Dokploy}
+    expose:
+      - "8080"
+    volumes:
+      - route-config:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
 networks:
   mailflare-smtp:
     name: mailflare-smtp
 
 volumes:
   postfix-queue:
+  route-config:

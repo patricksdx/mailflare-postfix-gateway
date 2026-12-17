@@ -1,44 +1,49 @@
 # Mailflare SMTP gateway
 
-Postfix accepts inbound SMTP on port 25 and relays only the configured recipient
-domains to the corresponding Mailflare instances over the private
-`mailflare-smtp` Docker network. It does not provide submission/authenticated
-outbound SMTP.
+This project runs Postfix as the single public SMTP ingress and a small HTTPS
+admin panel for managing recipient-domain routes. Postfix accepts only domains
+in the saved route list, then forwards each message over the private Docker
+network `mailflare-smtp` to its selected Mailflare instance.
 
-## Domains and routes
+## Services
 
-The default `MAILFLARE_ROUTES` contains:
+- `postfix`: publishes TCP port 25; it does not provide authenticated outbound
+  submission.
+- `admin`: internal HTTP service on port 8080. Publish it through Dokploy /
+  Traefik with HTTPS; do not add a host port mapping.
 
-```text
-comvenia.com.pe=herramientas-mail-69ilmy-mailflare-1:25,zitrom-peru.com=herramientas-mailzitrom-2wrvq5-mailflare-1:25
-```
+The admin panel uses HTTP Basic authentication. Set a unique `ADMIN_USER` and
+strong `ADMIN_PASSWORD` in Dokploy's protected environment settings. The admin
+service is not exposed directly to the host.
 
-Each comma-separated entry is `recipient-domain=backend-host:port`. Add more
-domains by appending entries to `MAILFLARE_ROUTES` in Dokploy. Every backend
-must be attached to the shared `mailflare-smtp` Docker network.
+## Adding domains
 
-The two backend host variables and domain names can be changed in Dokploy
-environment variables. Each Mailflare Compose deployment must join the external
-Docker network named `mailflare-smtp`; this Compose project creates that network
-on its first deployment.
+Open the admin panel and add:
 
-## DNS
+- **Mail domain**: the recipient domain, e.g. `example.com`.
+- **Mailflare host**: the target's DNS name on the private `mailflare-smtp`
+  Docker network.
+- **SMTP port**: usually `25`.
 
-Before moving MX records, create a DNS-only A/AAAA record for
-`mx.comvenia.com.pe` pointing to the VPS. Set the MX records of both recipient
-domains to that hostname. Check existing MX records and SPF/DKIM/DMARC before
-changing them.
+The routing configuration is stored in the persistent `route-config` volume.
+Postfix validates and reloads updated maps automatically. New Mailflare
+deployments must join the external `mailflare-smtp` network and be running at
+the selected host and port.
 
-## Safety
+## DNS and TLS
 
-Postfix accepts relay recipients only in `MAIL_DOMAIN_COMVENIA` and
-`MAIL_DOMAIN_ZITROM`, with `reject_unauth_destination` enabled. Keep only port
-25 published. The queue is stored in a named Docker volume.
+Use a DNS-only A record for `mx.comvenia.com.pe` pointing to the VPS. Point the
+MX records of each mail domain to that hostname. Configure the admin hostname
+as a Dokploy HTTPS domain on service `admin`, port `8080`; add its DNS record
+before expecting Let's Encrypt to issue a certificate. Do not change existing
+MX records until the new gateway has passed a delivery test.
 
-Test locally:
+Review SPF, DKIM, DMARC and reverse DNS/PTR records for each mail domain and
+the VPS address. DNS changes are not performed by this repository.
+
+## Local validation
 
 ```sh
-docker compose config --quiet
-docker compose up -d --build
-docker compose logs -f postfix
+docker compose --env-file .env.example config --quiet
+docker compose --env-file .env.example build
 ```
