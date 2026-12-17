@@ -100,6 +100,9 @@ while kill -0 "$postfix_pid" 2>/dev/null; do
     if apply_routes; then
       if postfix reload; then
         echo "Postfix routes reloaded"
+        if ! postqueue -f; then
+          echo "Postfix queue flush failed" >&2
+        fi
       else
         echo "Postfix reload failed" >&2
       fi
