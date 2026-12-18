@@ -32,7 +32,8 @@ the selected host and port.
 
 ## DNS and TLS
 
-Use a DNS-only A record for `mx.comvenia.com.pe` pointing to the VPS. Point the
+Use a DNS-only A record for the configured `POSTFIX_HOSTNAME` (for example,
+`mail.example.com`) pointing to the VPS. Point the
 MX records of each mail domain to that hostname. Configure the admin hostname
 as a Dokploy HTTPS domain on service `admin`, port `8080`; add its DNS record
 before expecting Let's Encrypt to issue a certificate. Do not change existing

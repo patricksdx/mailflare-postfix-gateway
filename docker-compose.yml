@@ -4,7 +4,7 @@ services:
     image: mailflare-postfix-gateway:local
     restart: unless-stopped
     environment:
-      POSTFIX_HOSTNAME: ${POSTFIX_HOSTNAME:-mx.comvenia.com.pe}
+      POSTFIX_HOSTNAME: ${POSTFIX_HOSTNAME:-mail.example.com}
       ROUTES_FILE: /data/routes.json
     ports:
       - "25:25"

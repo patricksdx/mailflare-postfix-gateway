@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-POSTFIX_HOSTNAME="${POSTFIX_HOSTNAME:-mx.comvenia.com.pe}"
+POSTFIX_HOSTNAME="${POSTFIX_HOSTNAME:-mail.example.com}"
 ROUTES_FILE="${ROUTES_FILE:-/data/routes.json}"
 DEFAULT_ROUTES_FILE="/etc/postfix/routes.default.json"
 
