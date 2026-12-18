@@ -8,4 +8,4 @@ fi
 
 mkdir -p "$(dirname "${ROUTES_FILE:-/data/routes.json}")"
 chown -R node:node /data
-exec gosu node node /app/server.mjs
+exec gosu node node /app/.output/server/index.mjs
