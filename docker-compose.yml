@@ -49,3 +49,4 @@ networks:
 volumes:
   postfix-queue:
   route-config:
+    name: mailflare-smtp-gateway-routes
